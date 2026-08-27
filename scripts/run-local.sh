@@ -23,10 +23,10 @@
 #   - --cpus must be a whole number (`container` rejects "2.0"), unlike
 #     Docker Compose's fractional cpus; DF_CPUS is truncated if needed.
 #   - DF_MEMORY defaults to 4g here (docker-compose.yml still defaults to
-#     3g): dwarfort reliably SIGABRTs partway through the world-save/embark
-#     write under 3g, regardless of CPU count or architecture (confirmed on
-#     both amd64/Rosetta and an arm64/box64 build) — 4g is the smallest we
-#     confirmed stable. Bump DF_MEMORY further if you still see this.
+#     3g). NOTE: the SIGABRT-during-embark crash previously blamed on this
+#     was actually a host-bind-mount permissions bug, not memory — see the
+#     comment above SAVE_DIR in docker/start.sh. DF_MEMORY is still a real
+#     resource knob, just not what fixes that crash.
 set -euo pipefail
 
 if ! command -v container >/dev/null 2>&1; then
@@ -100,7 +100,7 @@ echo "==> Starting '$NAME'"
 container run -d --arch amd64 --name "$NAME" \
   -p "127.0.0.1:${WEB_PORT:-6080}:6080" \
   -p "127.0.0.1:${VNC_PORT:-5900}:5900" \
-  -v "${SAVES_DIR}:/root/.local/share/Bay 12 Games/Dwarf Fortress/save" \
+  -v "${SAVES_DIR}:/saves-host" \
   -v "${BACKUPS_DIR}:/backups" \
   -e "GEOM=${GEOM:-1280x800}" \
   -e "BACKUP_INTERVAL=${BACKUP_INTERVAL:-1800}" \
