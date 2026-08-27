@@ -19,8 +19,8 @@ set -u
 # ("locale::facet::_S_create_c_locale name not valid"). C.UTF-8 is a real,
 # built-in glibc locale, so this silences that for free — no locales
 # package/generation needed. (Investigated as a possible cause of dwarfort
-# SIGABRT-ing during world-save/embark; it wasn't — see DF_MEMORY in
-# scripts/run-local.sh for the actual cause. Left in as a harmless cleanup.)
+# SIGABRT-ing during world-save/embark; it wasn't — see the SAVE_DIR comment
+# below for the actual cause. Left in as a harmless cleanup.)
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 export DISPLAY=:99
@@ -29,19 +29,68 @@ GEOM="${GEOM:-1280x800}"
 VNC_PORT="${VNC_PORT:-5900}"
 WEB_PORT="${WEB_PORT:-6080}"
 
-# DF v50 saves to the XDG user-data dir (root's home in the container).
+# DF v50 saves to the XDG user-data dir (root's home in the container). This
+# is the container's OWN writable layer, not the host bind mount — DF writes
+# some save files write-only (mode 0200, e.g. the region snapshot during
+# embark/world-save) and reopens them itself later. Real Linux root bypasses
+# that via DAC override, but a host-bind-mounted (virtiofs) path is actually
+# written by the unprivileged macOS account running `container`, and even
+# the file's own owner can't read back a 0200 file without root. Result: DF
+# gets EACCES ("Error during region export: cannot copy file: Permission
+# denied" in errorlog.txt), SIGABRTs (rc=134), and dwarfort restarts fresh at
+# the title screen — indistinguishable from a random crash. Confirmed with
+# DF_MEMORY as high as 8g, so it was never a memory issue.
+# Fix: keep the live save dir internal, and mirror completed ("*_tmp"-free)
+# save folders to the host bind mount (HOST_SAVES_DIR) instead of writing
+# there directly — same pattern the tarball backups below already use safely.
 SAVE_DIR="/root/.local/share/Bay 12 Games/Dwarf Fortress/save"
+HOST_SAVES_DIR="${HOST_SAVES_DIR:-/saves-host}"
 # Periodic save backups (tarballs). 0 disables. Keep the newest N.
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 BACKUP_INTERVAL="${BACKUP_INTERVAL:-1800}"
 BACKUP_KEEP="${BACKUP_KEEP:-48}"
+# How often (seconds) completed saves mirror out to HOST_SAVES_DIR.
+SAVE_SYNC_INTERVAL="${SAVE_SYNC_INTERVAL:-30}"
 # Auto-pause dwarfort when no VNC client is connected (saves CPU). Set to 0 to
 # keep the simulation running while disconnected. IDLE_GRACE seconds of no
 # clients before pausing.
 DF_AUTOPAUSE="${DF_AUTOPAUSE:-1}"
 IDLE_GRACE="${IDLE_GRACE:-30}"
 
-mkdir -p /var/log/df "$BACKUP_DIR"
+mkdir -p /var/log/df "$BACKUP_DIR" "$SAVE_DIR" "$HOST_SAVES_DIR"
+
+# Mirror save folders between SAVE_DIR (internal, live) and HOST_SAVES_DIR
+# (host bind mount), skipping "*_tmp" dirs — those are DF's in-progress/
+# crash-artifact folders and may contain files unreadable from the host side.
+sync_saves_out() {
+  local d name
+  for d in "$SAVE_DIR"/*/; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    case "$name" in *_tmp) continue ;; esac
+    rm -rf "$HOST_SAVES_DIR/.$name.new"
+    cp -a "$d" "$HOST_SAVES_DIR/.$name.new" || { rm -rf "$HOST_SAVES_DIR/.$name.new"; continue; }
+    rm -rf "$HOST_SAVES_DIR/$name"
+    mv "$HOST_SAVES_DIR/.$name.new" "$HOST_SAVES_DIR/$name"
+  done
+}
+sync_saves_in() {
+  local d name
+  for d in "$HOST_SAVES_DIR"/*/; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    [ -d "$SAVE_DIR/$name" ] || cp -a "$d" "$SAVE_DIR/$name"
+  done
+}
+
+echo "[start] importing saves from host ($HOST_SAVES_DIR -> $SAVE_DIR)"
+sync_saves_in
+(
+  while true; do
+    sleep "$SAVE_SYNC_INTERVAL"
+    sync_saves_out
+  done
+) >/var/log/df/save-sync.log 2>&1 &
 
 # --- PulseAudio virtual sink ------------------------------------------------
 echo "[start] PulseAudio (virtual sink, no hardware needed)"
@@ -161,6 +210,7 @@ EDITION=$(cat /opt/df/.edition 2>/dev/null || echo classic)
       LD_LIBRARY_PATH=/opt/df ./dwarfort >>/var/log/df/df.log 2>&1
     fi
     echo "[start] !!! dwarfort exited rc=$? — restarting in 2s" >>/var/log/df/df.log
+    sync_saves_out
     sleep 2
   done
 ) &
