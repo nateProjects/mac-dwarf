@@ -84,6 +84,7 @@ Set as environment variables before the command, e.g.
 | `DF_MEMORY`              | `4g`         | Container memory limit — see [Known limitations](#known-limitations) |
 | `BACKUP_INTERVAL`        | `1800`       | Seconds between save backups (`0` disables) |
 | `BACKUP_KEEP`            | `48`         | Number of backup tarballs to keep |
+| `SAVE_SYNC_INTERVAL`     | `30`         | Seconds between mirroring completed saves to `./saves` |
 
 ## How it works
 
@@ -119,22 +120,37 @@ the `host_ca` note in `docker/Dockerfile` if you want the details.
   auto-restarts on its own (that part is unchanged — see `docker/start.sh`).
 - **`--cpus` must be a whole number.** `container run -c` rejects fractional
   values; `run-local.sh` truncates `DF_CPUS` automatically if you set one.
-- **`DF_MEMORY` needs to be at least ~4g** (the default). Under that,
-  dwarfort reliably `SIGABRT`s partway through the world-save/embark write —
-  confirmed unrelated to CPU count, architecture, DFHack, file permissions,
-  or the save-directory bind mount. If you still hit a crash specifically
-  when creating a world, bump it further (e.g.
-  `DF_MEMORY=6g ./scripts/run-local.sh`).
+- **The live save directory is not bind-mounted directly.** Earlier versions
+  of this project mounted `./saves` straight onto DF's save directory, which
+  caused a reliable crash back to the title screen right after embark:
+  dwarfort writes some save files write-only (mode `0200`, e.g. the region
+  snapshot during the world-save/embark write) and reopens them itself
+  later — real Linux root bypasses that via DAC override, but on a
+  host-bind-mounted (virtiofs) path the actual I/O is done by the
+  unprivileged macOS account running `container`, and not even a file's own
+  owner can read back a `0200` file without root. DF gets `EACCES` ("Error
+  during region export: cannot copy file: Permission denied" in its
+  `errorlog.txt`), `SIGABRT`s, and restarts fresh at the title screen —
+  indistinguishable from a random crash. This is unrelated to `DF_MEMORY`
+  (reproduced at 8g with <1GB actually in use).
 
-### Recovering from a crashed world-save
+  The fix: DF's save dir lives inside the container's own filesystem, and
+  `docker/start.sh` mirrors completed save folders (anything not ending in
+  `_tmp`) out to the host `./saves` bind mount every `SAVE_SYNC_INTERVAL`
+  seconds (default 30) and right after dwarfort exits. Saves are imported
+  back from `./saves` on container start, so they still survive
+  `run-local.sh` rebuilds.
 
-If dwarfort crashes mid-save, you'll see a leftover `saves/region1_tmp/`
-directory and no "Continue playing" option on the title screen — the save
-never got renamed from its temporary name because the process didn't exit
-cleanly. It's safe to delete:
+### Recovering from a stuck world-save
+
+If dwarfort crashes mid-save now, the in-progress `region1_tmp/` stays
+internal to the container (it's never synced to `./saves`), so the host
+`saves/` dir should only ever contain complete, loadable forts. If a fort
+still doesn't show a "Continue playing" option after a crash, clear the
+stale internal temp dir directly:
 
 ```bash
-rm -rf saves/region1_tmp saves/current
+container exec df rm -rf "/root/.local/share/Bay 12 Games/Dwarf Fortress/save/region1_tmp"
 ```
 
 then create the world again.
