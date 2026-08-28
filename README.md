@@ -2,7 +2,7 @@
 
 Play [Dwarf Fortress](https://www.bay12games.com/dwarves/) (Classic or Steam) in
 your browser, running locally on an Apple Silicon Mac via an
-[Apple `container`](https://github.com/apple/container). 
+[Apple container](https://github.com/apple/container). 
 
 The DF binary is closed-source and amd64-only. The `container` runs the image
 under Rosetta 2 translation (`--arch amd64`) rather than emulating a whole
@@ -23,7 +23,7 @@ Alternatively consider using [GPTK-DwarfFortress-SteamEdition](http://github.com
 - An Apple Silicon Mac (M1 or later) Tahoe or newer. Intel Macs aren't supported by Apple's
   `container` tool.
 - [Homebrew Pakcage Manager](https://brew.sh/) installed
-- [Apple's `container` CLI](https://github.com/apple/container) installed —
+- [Apple's container CLI](https://github.com/apple/container) installed —
   `brew install container` or the official `.pkg` from that repo's releases.
 
 ## Quickstart
