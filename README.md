@@ -46,9 +46,11 @@ Homebrew installs Apple's `container` CLI as a dependency.
 ```
 
 First run downloads and builds everything (DF, DFHack, a patched SDL2) —
-expect several minutes. Re-runs are fast; `container build` caches layers, so
-unless `DF_VERSION`/`DF_EDITION` changed it just replays the cache and
-restarts.
+**it can take around 10 minutes**, since it all runs as amd64 under Rosetta.
+After that it starts within seconds: `container build` caches layers, so
+unless `DF_VERSION`/`DFHACK_VERSION`/`DF_EDITION` changed it just replays the
+cache and restarts. (If Apple's `container` is upgraded its builder cache may
+be reset, so expect one slow build again.)
 
 `run-local.sh` always rebuilds and restarts the container from scratch — it
 doesn't check whether one's already running. That means any *in-memory* game
