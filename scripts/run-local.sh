@@ -10,7 +10,7 @@
 #   DF_EDITION=steam STEAM_USER=x STEAM_PASS=y ./scripts/run-local.sh
 #   DF_EDITION=steam STEAM_USER=x STEAM_PASS=y STEAM_GUARD=ABC123 ./scripts/run-local.sh
 #
-# Overrides (env or .env-style export before running): DF_VERSION, GEOM,
+# Overrides (env or .env-style export before running): DF_VERSION, DFHACK_VERSION, GEOM,
 # WEB_PORT, VNC_PORT, DF_SAVES_DIR, DF_BACKUPS_DIR, DF_CPUS, DF_MEMORY,
 # BACKUP_INTERVAL, BACKUP_KEEP, DF_AUTOPAUSE.
 #
@@ -40,7 +40,9 @@ if ! container system status >/dev/null 2>&1; then
 fi
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-DF_VERSION="${DF_VERSION:-53_14}"
+DF_VERSION="${DF_VERSION:-53_17}"
+# DFHack is version-locked to DF: override both together (e.g. 53_16 + 53.16-r3).
+DFHACK_VERSION="${DFHACK_VERSION:-53.17-r2}"
 DF_EDITION="${DF_EDITION:-classic}"
 SAVES_DIR="${DF_SAVES_DIR:-$HERE/saves}"
 BACKUPS_DIR="${DF_BACKUPS_DIR:-$HERE/backups}"
@@ -61,7 +63,7 @@ echo | openssl s_client -connect www.bay12games.com:443 -servername www.bay12gam
   | awk '/-----BEGIN CERTIFICATE-----/{buf=""; incert=1} incert{buf=buf $0 "\n"} /-----END CERTIFICATE-----/{incert=0; last=buf} END{if (last != "") printf "%s", last}' \
   > "$HOST_CA_FILE"
 
-BUILD_ARGS=(--build-arg "DF_VERSION=$DF_VERSION" --build-arg "DF_EDITION=$DF_EDITION" --secret "id=host_ca,src=$HOST_CA_FILE")
+BUILD_ARGS=(--build-arg "DF_VERSION=$DF_VERSION" --build-arg "DFHACK_VERSION=$DFHACK_VERSION" --build-arg "DF_EDITION=$DF_EDITION" --secret "id=host_ca,src=$HOST_CA_FILE")
 if [ "$DF_EDITION" = "steam" ]; then
   : "${STEAM_USER:?Set STEAM_USER}"
   : "${STEAM_PASS:?Set STEAM_PASS}"

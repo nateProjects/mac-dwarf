@@ -1,0 +1,20 @@
+# DF game distribution — closed-source binary + assets (~80 MB).
+# Downloaded from Bay12 Games during the build.
+df/
+df.tar.bz2
+
+# Local state: saved games + backups (bind mounts)
+/saves/
+/backups/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+
+# Runtime logs and screenshots
+/var/log/
+shot*.png
+df_*.png

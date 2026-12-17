@@ -1,0 +1,13 @@
+# Keep the build context small — only docker/ is needed.
+# DF assets are downloaded during the build.
+.git
+.gitignore
+.dockerignore
+README.md
+LICENSE
+scripts/
+saves/
+backups/
+docs/
+**/.DS_Store
+shot*.png

@@ -33,7 +33,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libx11-dev libxext-dev libxcursor-dev libxrandr-dev libxfixes-dev \
       libxi-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev \
     && rm -rf /var/lib/apt/lists/*
-ARG SDL2_VER=2.30.9
+ARG SDL2_VER=2.32.10
 # host_ca (optional secret, see scripts/run-local.sh): see the note above.
 RUN --mount=type=secret,id=host_ca \
     CAFILE=/etc/ssl/certs/ca-certificates.crt; \
@@ -70,7 +70,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Game files — classic from Bay12, or steam via SteamCMD.
 ARG DF_EDITION=classic
-ARG DF_VERSION=53_14
+ARG DF_VERSION=53_17
 ARG DF_URL=https://www.bay12games.com/dwarves/df_${DF_VERSION}_linux.tar.bz2
 
 # Classic edition: download from Bay12. host_ca: see the SDL2 curl above.
@@ -121,7 +121,7 @@ RUN if [ ! -f /opt/df/dwarfort ]; then \
     fi
 # DFHack — mod framework for Dwarf Fortress (classic edition only).
 # Extracted over the DF directory; provides the ./dfhack launcher script.
-ARG DFHACK_VERSION=53.14-r2
+ARG DFHACK_VERSION=53.17-r2
 RUN --mount=type=secret,id=host_ca \
     if [ "$DF_EDITION" = "classic" ]; then \
       CAFILE=/etc/ssl/certs/ca-certificates.crt; \

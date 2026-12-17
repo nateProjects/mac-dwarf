@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Friendly front-end used by the Homebrew formula (also works from a checkout).
+#   mac-dwarf start | stop | status | open | saves
+# Saves and backups live in ~/Library/Application Support/mac-dwarf unless
+# DF_SAVES_DIR / DF_BACKUPS_DIR are set. All other run-local.sh overrides apply.
+set -euo pipefail
+
+SELF="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
+DATA="${MAC_DWARF_HOME:-$HOME/Library/Application Support/mac-dwarf}"
+export DF_SAVES_DIR="${DF_SAVES_DIR:-$DATA/saves}"
+export DF_BACKUPS_DIR="${DF_BACKUPS_DIR:-$DATA/backups}"
+
+case "${1:-}" in
+  start)  exec "$SELF/run-local.sh" ;;
+  stop)   exec "$SELF/stop-local.sh" ;;
+  status) container list -a 2>/dev/null | grep -E '^(ID|df|df-steam)\b' || echo "mac-dwarf is not running." ;;
+  open)   open "http://localhost:${WEB_PORT:-6080}/" ;;
+  saves)  echo "$DF_SAVES_DIR" ;;
+  *) echo "usage: mac-dwarf {start|stop|status|open|saves}" >&2; exit 2 ;;
+esac

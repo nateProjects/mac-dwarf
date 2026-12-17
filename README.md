@@ -22,11 +22,23 @@ Alternatively consider using [GPTK-DwarfFortress-SteamEdition](http://github.com
 
 - An Apple Silicon Mac (M1 or later) Tahoe or newer. Intel Macs aren't supported by Apple's
   `container` tool.
-- [Homebrew Pakcage Manager](https://brew.sh/) installed
+- [Homebrew Package Manager](https://brew.sh/) installed
 - [Apple's container CLI](https://github.com/apple/container) installed —
   `brew install container` or the official `.pkg` from that repo's releases.
 
-## Quickstart
+## Install with Homebrew
+
+```bash
+brew install nateProjects/tap/mac-dwarf
+mac-dwarf start     # build + start; opens http://localhost:6080/
+mac-dwarf stop
+```
+
+Saves and backups are kept in `~/Library/Application Support/mac-dwarf`
+(`mac-dwarf saves` prints the path). Other commands: `status`, `open`.
+Homebrew installs Apple's `container` CLI as a dependency.
+
+## Quickstart (from a checkout)
 
 ```bash
 ./scripts/run-local.sh    # build + start; opens http://localhost:6080/ when ready
@@ -68,14 +80,15 @@ to disk) and are never baked into the built image.
 ## Configuration
 
 Set as environment variables before the command, e.g.
-`DF_VERSION=53_16 ./scripts/run-local.sh`.
+`DF_VERSION=53_16 DFHACK_VERSION=53.16-r3 ./scripts/run-local.sh`.
 
 | Variable                 | Default      | Description                     |
 | ------------------------ | ------------ | -------------------------------- |
 | `GEOM`                   | `1280x800`   | Display resolution               |
 | `WEB_PORT`               | `6080`       | Browser port                     |
 | `VNC_PORT`               | `5900`       | Raw VNC port                     |
-| `DF_VERSION`             | `53_14`      | DF version                       |
+| `DF_VERSION`             | `53_17`      | DF version                       |
+| `DFHACK_VERSION`         | `53.17-r2`   | DFHack version (must match DF)   |
 | `DF_EDITION`             | `classic`    | `classic` or `steam`             |
 | `DF_SAVES_DIR`           | `./saves`    | Where saves live on disk         |
 | `DF_BACKUPS_DIR`         | `./backups`  | Where save backups live on disk  |
